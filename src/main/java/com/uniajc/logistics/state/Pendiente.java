@@ -1,0 +1,14 @@
+package com.uniajc.logistics.state;
+
+public class Pendiente extends EstadoBase {
+
+    @Override
+    public void pagar(ContextoEstado contexto) {
+        contexto.transicionarA(new Pagado());
+    }
+
+    @Override
+    public void cancelar(ContextoEstado contexto) {
+        contexto.transicionarA(new Cancelado());
+    }
+}
