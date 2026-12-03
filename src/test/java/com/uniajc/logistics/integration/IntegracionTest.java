@@ -200,4 +200,106 @@ class IntegracionTest {
             103000, pedido.calcularTotal(), 0.01
         );
     }
+
+    @Test
+    void debeImpedirPreparacionSinPago() {
+
+        assertThrows(
+            TransicionInvalidaException.class,
+            () -> pedido.preparar()
+        );
+
+        assertEquals(
+            "Pendiente", pedido.getEstado().nombre()
+        );
+    }
+
+    @Test
+    void debeImpedirCancelacionDespuesDelEnvio() {
+
+        pedido.pagar();
+        pedido.preparar();
+        pedido.enviar();
+
+        assertThrows(
+            TransicionInvalidaException.class,
+            () -> pedido.cancelar()
+        );
+
+        assertEquals(
+            "Enviado", pedido.getEstado().nombre()
+        );
+    }
+
+    @Test
+    void entregadoDebeSerEstadoTerminal() {
+
+        pedido.pagar();
+        pedido.preparar();
+        pedido.enviar();
+        pedido.entregar();
+
+        assertThrows(
+            TransicionInvalidaException.class,
+            () -> pedido.cancelar()
+        );
+
+        assertThrows(
+            TransicionInvalidaException.class,
+            () -> pedido.setDescuento(5000)
+        );
+
+        assertThrows(
+            TransicionInvalidaException.class,
+            () -> pedido.setDireccionEntrega("Bogota")
+        );
+    }
+
+    @Test
+    void debeRechazarPedidoPorFraude() {
+
+        Pedido sospechoso = new Pedido(
+            "P002",
+            new Cliente(
+                "C002",
+                "Cliente nuevo",
+                "nuevo@correo.com"
+            )
+        );
+
+        sospechoso.agregarItem(
+            new Producto("Teclado", 100000, 1.0),
+            6
+        );
+
+        sospechoso.setDireccionEntrega("Cali");
+
+        ResultadoValidacion resultado =
+            cadena.validar(sospechoso);
+
+        assertFalse(resultado.aprobado());
+
+        assertTrue(
+            resultado.motivo().contains("Posible fraude")
+        );
+    }
+
+    @Test
+    void debeCalcularEnvioInternacional() {
+
+        pedido.setEstrategiaEnvio(
+            new EnvioInternacional(
+                ZonaGeografica.AMERICA, 0.15
+            )
+        );
+
+        assertEquals(
+            51750, pedido.calcularCostoEnvio(), 0.01
+        );
+
+        assertEquals(
+            151750, pedido.calcularTotal(), 0.01
+        );
+    }
+
 }
