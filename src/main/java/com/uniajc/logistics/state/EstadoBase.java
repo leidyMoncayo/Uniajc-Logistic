@@ -4,8 +4,7 @@ import com.uniajc.logistics.exception.TransicionInvalidaException;
 
 /**
  * Comportamiento por defecto: toda operación es inválida. Cada estado concreto
- * sobrescribe únicamente las transiciones que SÍ permite, así no hace falta
- * ningún if/switch para decidir qué está prohibido.
+ * sobrescribe únicamente las transiciones que SÍ permite
  */
 abstract class EstadoBase implements EstadoPedido {
 
