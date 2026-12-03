@@ -1,32 +1,27 @@
 package com.uniajc.logistics.observer;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
-/** Simula el envío de correo/push al cliente con el nuevo estado. */
-public class ClienteNotificador implements PedidoObserver {
+/** Historial de auditoría: marca de tiempo, estado anterior y estado nuevo. */
+public class AuditoriaLogger implements PedidoObserver {
 
-    private final Consumer<String> canal;
-    private final List<String> mensajesEnviados = new ArrayList<>();
-
-    public ClienteNotificador() {
-        this(System.out::println);
+    public record Registro(String pedidoId, LocalDateTime momento, String estadoAnterior, String estadoNuevo) {
     }
 
-    public ClienteNotificador(Consumer<String> canal) {
-        this.canal = canal;
-    }
+    private final List<Registro> historial = new ArrayList<>();
 
     @Override
     public void alCambiarEstado(EventoCambioEstado evento) {
-        String mensaje = "[EMAIL a " + evento.emailCliente() + "] Tu pedido "
-                + evento.pedidoId() + " ahora está: " + evento.estadoNuevo().nombre();
-        mensajesEnviados.add(mensaje);
-        canal.accept(mensaje);
+        historial.add(new Registro(
+                evento.pedidoId(),
+                evento.momento(),
+                evento.estadoAnterior().nombre(),
+                evento.estadoNuevo().nombre()));
     }
 
-    public List<String> getMensajesEnviados() {
-        return List.copyOf(mensajesEnviados);
+    public List<Registro> getHistorial() {
+        return List.copyOf(historial);
     }
 }
