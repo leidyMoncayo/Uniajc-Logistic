@@ -1,0 +1,66 @@
+@startuml clases-chain-strategy
+title UNIAJC Logistics - Chain of Responsibility y Strategy (Integrante B)
+skinparam classAttributeIconSize 0
+
+package "validation" {
+  abstract class ValidadorPedido {
+    -siguiente: ValidadorPedido
+    +setSiguiente(v: ValidadorPedido): ValidadorPedido
+    +validar(p: Pedido): ResultadoValidacion
+    #{abstract} motivoDeRechazo(p: Pedido): Optional<String>
+  }
+  class ValidadorStock
+  class ValidadorFraude
+  class ValidadorCobertura
+  class ConstructorCadena {
+    +agregar(v: ValidadorPedido): ConstructorCadena
+    +construir(): ValidadorPedido
+  }
+  class ResultadoValidacion <<record>> {
+    aprobado: boolean
+    motivo: String
+  }
+  interface Inventario
+  interface HistorialClientes
+  interface RedLogistica
+
+  ValidadorPedido <|-- ValidadorStock
+  ValidadorPedido <|-- ValidadorFraude
+  ValidadorPedido <|-- ValidadorCobertura
+  ValidadorPedido o-- "0..1" ValidadorPedido : siguiente
+  ValidadorPedido ..> ResultadoValidacion
+  ConstructorCadena ..> ValidadorPedido
+  ValidadorStock --> Inventario
+  ValidadorFraude --> HistorialClientes
+  ValidadorCobertura --> RedLogistica
+}
+
+package "strategy" {
+  interface EstrategiaEnvio {
+    +calcularCosto(pesoTotalKg: double, destino: String): double
+  }
+  class EnvioEstandar
+  class EnvioExpress
+  class EnvioInternacional
+  enum ZonaGeografica {
+    AMERICA
+    EUROPA
+    ASIA
+  }
+
+  EstrategiaEnvio <|.. EnvioEstandar
+  EstrategiaEnvio <|.. EnvioExpress
+  EstrategiaEnvio <|.. EnvioInternacional
+  EnvioInternacional --> ZonaGeografica
+}
+
+package "model" {
+  class Pedido {
+    +setEstrategiaEnvio(e: EstrategiaEnvio)
+    +calcularTotal(): double
+  }
+}
+
+Pedido --> "1" EstrategiaEnvio : estrategiaEnvio
+ValidadorPedido ..> Pedido : valida
+@enduml
