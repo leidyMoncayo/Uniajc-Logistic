@@ -1,0 +1,355 @@
+
+@startuml
+title UNIAJC Logistics Core - Diagrama de clases
+
+skinparam backgroundColor white
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+package "Modelo del dominio" #F2F4F4 {
+
+    class Cliente <<record>> {
+        id: String
+        nombre: String
+        email: String
+    }
+
+    class Producto <<record>> {
+        nombre: String
+        precio: double
+        pesoKg: double
+    }
+
+    class ItemPedido <<record>> {
+        producto: Producto
+        cantidad: int
+        +subtotal(): double
+        +pesoTotalKg(): double
+    }
+
+    class Pedido {
+        -id: String
+        -cliente: Cliente
+        -items: List<ItemPedido>
+        -estado: EstadoPedido
+        -estrategiaEnvio: EstrategiaEnvio
+        -direccionEntrega: String
+        -descuento: double
+        -publicador: PublicadorEventos
+        --
+        +pagar(): void
+        +preparar(): void
+        +enviar(): void
+        +entregar(): void
+        +cancelar(): void
+        +transicionarA(estado: EstadoPedido): void
+        +agregarItem(producto: Producto, cantidad: int): void
+        +calcularSubtotal(): double
+        +calcularPesoTotalKg(): double
+        +calcularCostoEnvio(): double
+        +calcularTotal(): double
+        +setEstrategiaEnvio(estrategia: EstrategiaEnvio): void
+        +setDireccionEntrega(direccion: String): void
+        +setDescuento(descuento: double): void
+        +suscribir(observador: PedidoObserver): void
+        +suscribirA(estado: Class, observador: PedidoObserver): void
+    }
+
+    Pedido --> "1" Cliente
+    Pedido *-- "0..*" ItemPedido
+    ItemPedido --> Producto
+}
+
+package "State" #D6EAF8 {
+
+    interface ContextoEstado {
+        +transicionarA(estado: EstadoPedido): void
+    }
+
+    interface EstadoPedido {
+        +nombre(): String
+        +pagar(contexto: ContextoEstado): void
+        +preparar(contexto: ContextoEstado): void
+        +enviar(contexto: ContextoEstado): void
+        +entregar(contexto: ContextoEstado): void
+        +cancelar(contexto: ContextoEstado): void
+        +validarModificacionAdministrativa(): void
+        +validarCambioEstrategia(): void
+    }
+
+    abstract class EstadoBase
+
+    class Pendiente {
+        +pagar(contexto: ContextoEstado): void
+        +cancelar(contexto: ContextoEstado): void
+        +validarModificacionAdministrativa(): void
+        +validarCambioEstrategia(): void
+    }
+
+    class Pagado {
+        +preparar(contexto: ContextoEstado): void
+        +cancelar(contexto: ContextoEstado): void
+        +validarModificacionAdministrativa(): void
+    }
+
+    class EnPreparacion {
+        +enviar(contexto: ContextoEstado): void
+        +cancelar(contexto: ContextoEstado): void
+        +validarModificacionAdministrativa(): void
+    }
+
+    class Enviado {
+        +entregar(contexto: ContextoEstado): void
+    }
+
+    class Entregado
+    class Cancelado
+
+    EstadoPedido <|.. EstadoBase
+    EstadoBase <|-- Pendiente
+    EstadoBase <|-- Pagado
+    EstadoBase <|-- EnPreparacion
+    EstadoBase <|-- Enviado
+    EstadoBase <|-- Entregado
+    EstadoBase <|-- Cancelado
+
+    EstadoPedido ..> ContextoEstado
+}
+
+package "Observer" #D5F5E3 {
+
+    interface PedidoObserver {
+        +alCambiarEstado(evento: EventoCambioEstado): void
+    }
+
+    class PublicadorEventos {
+        +suscribir(observador: PedidoObserver): void
+        +suscribirA(estado: Class, observador: PedidoObserver): void
+        +publicar(evento: EventoCambioEstado): void
+    }
+
+    class EventoCambioEstado <<record>> {
+        pedidoId: String
+        emailCliente: String
+        estadoAnterior: EstadoPedido
+        estadoNuevo: EstadoPedido
+        momento: LocalDateTime
+    }
+
+    class ClienteNotificador {
+        +getMensajesEnviados(): List<String>
+    }
+
+    class BodegaListener {
+        +getOrdenesDeAlistamiento(): List<String>
+    }
+
+    class AuditoriaLogger {
+        +getHistorial(): List<Registro>
+    }
+
+    class "AuditoriaLogger.Registro" as Registro <<record>> {
+        pedidoId: String
+        momento: LocalDateTime
+        estadoAnterior: String
+        estadoNuevo: String
+    }
+
+    PedidoObserver <|.. ClienteNotificador
+    PedidoObserver <|.. BodegaListener
+    PedidoObserver <|.. AuditoriaLogger
+
+    PublicadorEventos o-- "0..*" PedidoObserver
+    PublicadorEventos ..> EventoCambioEstado
+    PedidoObserver ..> EventoCambioEstado
+    AuditoriaLogger *-- "0..*" Registro
+}
+
+package "Strategy" #FCF3CF {
+
+    interface EstrategiaEnvio {
+        +calcularCosto(pesoTotalKg: double, destino: String): double
+    }
+
+    class EnvioEstandar {
+        -tarifaBase: double
+        -costoPorKg: double
+    }
+
+    class EnvioExpress {
+        -tarifaBase: double
+        -cargoPrioridad: double
+    }
+
+    class EnvioInternacional {
+        -zona: ZonaGeografica
+        -recargoArancelario: double
+    }
+
+    enum ZonaGeografica {
+        AMERICA
+        EUROPA
+        ASIA
+        --
+        -tarifa: double
+        +tarifa(): double
+    }
+
+    EstrategiaEnvio <|.. EnvioEstandar
+    EstrategiaEnvio <|.. EnvioExpress
+    EstrategiaEnvio <|.. EnvioInternacional
+
+    EnvioInternacional --> ZonaGeografica
+}
+
+package "Chain of Responsibility" #FADBD8 {
+
+    abstract class ValidadorPedido {
+        -siguiente: ValidadorPedido
+        +setSiguiente(validador: ValidadorPedido): ValidadorPedido
+        +validar(pedido: Pedido): ResultadoValidacion
+        #motivoDeRechazo(pedido: Pedido): Optional<String>
+    }
+
+    class ValidadorStock
+    class ValidadorFraude
+    class ValidadorCobertura
+
+    class ConstructorCadena {
+        +agregar(validador: ValidadorPedido): ConstructorCadena
+        +construir(): ValidadorPedido
+    }
+
+    class "ConstructorCadena.ValidadorInicial" as ValidadorInicial
+
+    class ResultadoValidacion <<record>> {
+        aprobado: boolean
+        motivo: String
+        {static} +exitoso(): ResultadoValidacion
+        {static} +rechazado(motivo: String): ResultadoValidacion
+    }
+
+    interface Inventario {
+        +unidadesDisponibles(producto: String): int
+    }
+
+    interface HistorialClientes {
+        +tieneHistorial(clienteId: String): boolean
+    }
+
+    interface RedLogistica {
+        +tieneRuta(destino: String): boolean
+    }
+
+    class InventarioEnMemoria
+    class HistorialClientesEnMemoria
+    class RedLogisticaEnMemoria
+
+    ValidadorPedido <|-- ValidadorStock
+    ValidadorPedido <|-- ValidadorFraude
+    ValidadorPedido <|-- ValidadorCobertura
+    ValidadorPedido <|-- ValidadorInicial
+
+    ValidadorPedido --> "0..1" ValidadorPedido : siguiente
+
+    ConstructorCadena --> ValidadorPedido
+    ConstructorCadena ..> ValidadorInicial
+    ValidadorPedido ..> ResultadoValidacion
+
+    ValidadorStock --> Inventario
+    ValidadorFraude --> HistorialClientes
+    ValidadorCobertura --> RedLogistica
+
+    Inventario <|.. InventarioEnMemoria
+    HistorialClientes <|.. HistorialClientesEnMemoria
+    RedLogistica <|.. RedLogisticaEnMemoria
+}
+
+package "Command" #E8DAEF {
+
+    interface Comando {
+        +ejecutar(): void
+        +deshacer(): void
+    }
+
+    class AplicarDescuentoCommand {
+        -pedido: Pedido
+        -nuevoDescuento: double
+        -descuentoAnterior: double
+        -ejecutado: boolean
+        +ejecutar(): void
+        +deshacer(): void
+    }
+
+    class CambiarDireccionCommand {
+        -pedido: Pedido
+        -nuevaDireccion: String
+        -direccionAnterior: String
+        -ejecutado: boolean
+        +ejecutar(): void
+        +deshacer(): void
+    }
+
+    class HistorialComandos {
+        -historial: Deque<Comando>
+        +ejecutar(comando: Comando): void
+        +deshacer(): void
+        +puedeDeshacer(): boolean
+        +cantidadComandos(): int
+    }
+
+    Comando <|.. AplicarDescuentoCommand
+    Comando <|.. CambiarDireccionCommand
+    HistorialComandos o-- "0..*" Comando : historial LIFO
+}
+
+package "Excepciones" #FDEDEC {
+
+    class TransicionInvalidaException
+}
+
+package "Aplicacion" #EAECEE {
+
+    class Main {
+        {static} +main(args: String[]): void
+    }
+}
+
+' Relaciones entre patrones
+
+ContextoEstado <|.. Pedido
+
+Pedido --> "1" EstadoPedido : estado actual
+Pedido --> "1" EstrategiaEnvio : envio
+Pedido *-- "1" PublicadorEventos
+
+EventoCambioEstado --> EstadoPedido
+EstadoBase ..> TransicionInvalidaException
+EstadoPedido ..> TransicionInvalidaException
+
+ValidadorPedido ..> Pedido : valida
+
+AplicarDescuentoCommand --> Pedido
+CambiarDireccionCommand --> Pedido
+
+Main ..> Pedido
+Main ..> ConstructorCadena
+Main ..> HistorialComandos
+Main ..> EnvioEstandar
+Main ..> EnvioExpress
+Main ..> ClienteNotificador
+Main ..> BodegaListener
+Main ..> AuditoriaLogger
+
+legend bottom
+    Diagrama de clases - UNIAJC Logistics Core
+    Ingenieria de Software II
+    Leidy Mocayo
+    Sebastian Gonzalez
+    Jefry Zuñiga
+endlegend
+
+@enduml

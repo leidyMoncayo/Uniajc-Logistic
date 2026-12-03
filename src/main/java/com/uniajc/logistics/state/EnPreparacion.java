@@ -11,4 +11,8 @@ public class EnPreparacion extends EstadoBase {
     public void cancelar(ContextoEstado contexto) {
         contexto.transicionarA(new Cancelado());
     }
+    @Override
+    public void validarModificacionAdministrativa() {
+    // Se permiten modificaciones administrativas.
+}
 }

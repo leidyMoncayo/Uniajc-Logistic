@@ -1,0 +1,110 @@
+
+@startuml
+title UNIAJC Logistics Core - Diagrama de secuencia
+
+autonumber
+skinparam backgroundColor white
+skinparam sequenceArrowColor #34495E
+skinparam participantBackgroundColor #EAF2F8
+skinparam participantBorderColor #34495E
+skinparam sequenceLifeLineBorderColor #566573
+skinparam shadowing false
+
+actor Operador
+participant Main
+participant Pedido
+participant "EstrategiaEnvio" as Strategy
+participant HistorialComandos as Historial
+participant "Comando" as Command
+participant ValidadorStock as Stock
+participant ValidadorFraude as Fraude
+participant ValidadorCobertura as Cobertura
+participant "EstadoPedido" as State
+participant PublicadorEventos as Eventos
+participant ClienteNotificador as Cliente
+participant BodegaListener as Bodega
+participant AuditoriaLogger as Auditoria
+
+Operador -> Main: Ejecutar sistema
+Main -> Pedido: Crear pedido y agregar productos
+
+group Observer - Suscripciones
+    Main -> Pedido: suscribir(notificador)
+    Main -> Pedido: suscribir(auditoria)
+    Main -> Pedido: suscribirA(Pagado.class, bodega)
+end
+
+group Strategy - Calculo de envio
+    Main -> Pedido: setEstrategiaEnvio(EnvioEstandar)
+    Main -> Pedido: calcularTotal()
+    Pedido -> Strategy: calcularCosto(peso, destino)
+    Strategy --> Pedido: Costo estandar
+
+    Main -> Pedido: setEstrategiaEnvio(EnvioExpress)
+    Main -> Pedido: calcularTotal()
+    Pedido -> Strategy: calcularCosto(peso, destino)
+    Strategy --> Pedido: Costo express
+end
+
+group Command - Operaciones reversibles
+    Main -> Historial: ejecutar(AplicarDescuentoCommand)
+    Historial -> Command: ejecutar()
+    Command -> State: validarModificacionAdministrativa()
+    Command -> Pedido: setDescuento(15000)
+
+    Main -> Historial: ejecutar(CambiarDireccionCommand)
+    Historial -> Command: ejecutar()
+    Command -> Pedido: setDireccionEntrega("Puerto Tejada")
+
+    Main -> Historial: deshacer()
+    Historial -> Command: deshacer()
+    Command -> Pedido: setDireccionEntrega("Cali")
+end
+
+group Chain of Responsibility - Validacion
+    Main -> Stock: validar(pedido)
+    alt Stock suficiente
+        Stock -> Fraude: validar(pedido)
+        alt Sin fraude
+            Fraude -> Cobertura: validar(pedido)
+            Cobertura --> Fraude: ResultadoValidacion
+            Fraude --> Stock: ResultadoValidacion
+        else Fraude detectado
+            Fraude --> Stock: Rechazo
+        end
+    else Stock insuficiente
+        Stock --> Main: Rechazo
+    end
+    Stock --> Main: ResultadoValidacion
+end
+
+alt Pedido aprobado
+
+    group State y Observer - Ciclo de vida
+        Main -> Pedido: pagar()
+        Pedido -> State: pagar(contexto)
+        State -> Pedido: transicionarA(Pagado)
+        Pedido -> Eventos: publicar(evento)
+        Eventos -> Cliente: alCambiarEstado(evento)
+        Eventos -> Auditoria: alCambiarEstado(evento)
+        Eventos -> Bodega: alCambiarEstado(evento)
+
+        loop preparar(), enviar(), entregar()
+            Main -> Pedido: Operacion del ciclo de vida
+            Pedido -> State: Delegar operacion
+            State -> Pedido: transicionarA(nuevoEstado)
+            Pedido -> Eventos: publicar(evento)
+            Eventos -> Cliente: alCambiarEstado(evento)
+            Eventos -> Auditoria: alCambiarEstado(evento)
+        end
+    end
+
+    Main -> Bodega: getOrdenesDeAlistamiento()
+    Main -> Auditoria: getHistorial()
+    Main --> Operador: Pedido entregado
+
+else Pedido rechazado
+    Main --> Operador: Mostrar motivo y detener flujo
+end
+
+@enduml

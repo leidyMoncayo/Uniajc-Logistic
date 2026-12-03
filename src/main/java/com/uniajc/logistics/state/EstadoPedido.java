@@ -1,9 +1,8 @@
+
 package com.uniajc.logistics.state;
 
-/**
- * Interfaz del patrón State. Cada operación del ciclo de vida del pedido se
- * delega en el estado actual, que decide si es válida y a qué estado pasa.
- */
+import com.uniajc.logistics.exception.TransicionInvalidaException;
+
 public interface EstadoPedido {
 
     String nombre();
@@ -17,4 +16,16 @@ public interface EstadoPedido {
     void entregar(ContextoEstado contexto);
 
     void cancelar(ContextoEstado contexto);
+
+    default void validarModificacionAdministrativa() {
+        throw new TransicionInvalidaException(
+            "No se puede modificar un pedido en estado " + nombre()
+        );
+        
+    }
+    default void validarCambioEstrategia() {
+    throw new TransicionInvalidaException(
+        "No se puede cambiar el envio en estado " + nombre()
+        );
+    }
 }
