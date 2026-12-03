@@ -21,5 +21,11 @@ public interface EstadoPedido {
         throw new TransicionInvalidaException(
             "No se puede modificar un pedido en estado " + nombre()
         );
+        
+    }
+    default void validarCambioEstrategia() {
+    throw new TransicionInvalidaException(
+        "No se puede cambiar el envio en estado " + nombre()
+        );
     }
 }

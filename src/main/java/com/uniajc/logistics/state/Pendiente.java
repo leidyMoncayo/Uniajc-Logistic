@@ -17,4 +17,8 @@ public class Pendiente extends EstadoBase {
     public void validarModificacionAdministrativa() {
         // Se permiten modificaciones administrativas.
     }
+    @Override
+    public void validarCambioEstrategia() {
+    // Se permite cambiar el envio antes del pago.
+    }
 }

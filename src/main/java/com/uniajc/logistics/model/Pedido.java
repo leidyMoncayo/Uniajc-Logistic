@@ -76,7 +76,8 @@ public class Pedido implements ContextoEstado {
     // ---- Datos del pedido ----
 
     public void agregarItem(Producto producto, int cantidad) {
-        items.add(new ItemPedido(producto, cantidad));
+    estado.validarModificacionAdministrativa();
+    items.add(new ItemPedido(producto, cantidad));
     }
 
     public double calcularSubtotal() {
@@ -116,7 +117,8 @@ public class Pedido implements ContextoEstado {
     }
 
     public void setEstrategiaEnvio(EstrategiaEnvio estrategiaEnvio) {
-        this.estrategiaEnvio = estrategiaEnvio;
+    estado.validarCambioEstrategia();
+    this.estrategiaEnvio = estrategiaEnvio;
     }
 
     public String getDireccionEntrega() {
@@ -124,7 +126,8 @@ public class Pedido implements ContextoEstado {
     }
 
     public void setDireccionEntrega(String direccionEntrega) {
-        this.direccionEntrega = direccionEntrega;
+    estado.validarModificacionAdministrativa();
+    this.direccionEntrega = direccionEntrega;
     }
 
     public double getDescuento() {
@@ -132,7 +135,8 @@ public class Pedido implements ContextoEstado {
     }
 
     public void setDescuento(double descuento) {
-        this.descuento = descuento;
+    estado.validarModificacionAdministrativa();
+    this.descuento = descuento;
     }
 }
 
