@@ -1,0 +1,22 @@
+
+# Archivos compilados
+target/
+*.class
+
+# Entornos de desarrollo
+.vscode/
+.idea/
+*.iml
+
+# Java local
+oracleJdk-27/
+
+# Exportaciones temporales
+out/
+
+# Archivos de registros
+*.log
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
