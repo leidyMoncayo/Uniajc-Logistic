@@ -1,0 +1,78 @@
+@startuml clases-state-observer
+title UNIAJC Logistics - State y Observer (Integrante A)
+skinparam classAttributeIconSize 0
+
+package "state" {
+  interface ContextoEstado {
+    +transicionarA(nuevo: EstadoPedido)
+  }
+  interface EstadoPedido {
+    +nombre(): String
+    +pagar(ctx: ContextoEstado)
+    +preparar(ctx: ContextoEstado)
+    +enviar(ctx: ContextoEstado)
+    +entregar(ctx: ContextoEstado)
+    +cancelar(ctx: ContextoEstado)
+  }
+  abstract class EstadoBase
+  class Pendiente
+  class Pagado
+  class EnPreparacion
+  class Enviado
+  class Entregado
+  class Cancelado
+
+  EstadoPedido <|.. EstadoBase
+  EstadoBase <|-- Pendiente
+  EstadoBase <|-- Pagado
+  EstadoBase <|-- EnPreparacion
+  EstadoBase <|-- Enviado
+  EstadoBase <|-- Entregado
+  EstadoBase <|-- Cancelado
+  EstadoPedido ..> ContextoEstado : usa
+}
+
+package "observer" {
+  interface PedidoObserver {
+    +alCambiarEstado(evento: EventoCambioEstado)
+  }
+  class PublicadorEventos {
+    +suscribir(o: PedidoObserver)
+    +suscribirA(estado: Class, o: PedidoObserver)
+    +publicar(evento: EventoCambioEstado)
+  }
+  class EventoCambioEstado <<record>> {
+    pedidoId: String
+    emailCliente: String
+    estadoAnterior: EstadoPedido
+    estadoNuevo: EstadoPedido
+    momento: LocalDateTime
+  }
+  class ClienteNotificador
+  class BodegaListener
+  class AuditoriaLogger
+
+  PedidoObserver <|.. ClienteNotificador
+  PedidoObserver <|.. BodegaListener
+  PedidoObserver <|.. AuditoriaLogger
+  PublicadorEventos o-- "*" PedidoObserver
+  PublicadorEventos ..> EventoCambioEstado
+}
+
+package "model" {
+  class Pedido {
+    +pagar()
+    +preparar()
+    +enviar()
+    +entregar()
+    +cancelar()
+    +transicionarA(nuevo: EstadoPedido)
+    +suscribir(o: PedidoObserver)
+    +suscribirA(estado: Class, o: PedidoObserver)
+  }
+}
+
+ContextoEstado <|.. Pedido
+Pedido --> "1" EstadoPedido : estado actual
+Pedido *-- "1" PublicadorEventos
+@enduml
